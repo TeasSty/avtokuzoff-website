@@ -167,3 +167,129 @@ h1,h2,h3,p,dd,dl,ol,ul,figure,blockquote{margin:0}ul,ol{padding:0}img,picture{di
 
 
 @media (min-width:721px) and (max-width:1180px) and (max-height:900px){.hero-content{padding-top:clamp(125px,18vh,172px)}.hero-title{font-size:clamp(66px,10.15vw,109px)}}
+/* Final print pass: keep the existing cover and its three lines. The indented
+   line has a second voice; it ends before the van's front quarter. */
+.hero-title-main { line-height: .87; }
+.hero-title-second {
+  width: fit-content;
+  margin-top: .11em;
+  padding-inline-start: clamp(20px,4.6vw,82px);
+  font-weight: 580;
+  font-size: .79em;
+  line-height: .94;
+  letter-spacing: -.042em;
+  color: #f3eadc;
+}
+.hero-content { padding-bottom: clamp(65px,6.1vw,100px); }
+.hero-summary { max-width: 39ch; }
+/* Disclosures on the image are part of the layout, not hover states. */
+.hero-demo,.service-image figcaption,.contact-plate figcaption {
+  font-size: clamp(10px,.77vw,12px);
+  line-height: 1.4;
+  letter-spacing: .025em;
+}
+.work-masthead h2 { font-size: clamp(60px,6.35vw,103px); }
+.service-masthead h2 { font-size: clamp(49px,4.95vw,85px); }
+.service-copy p.section-label { font:600 10px/1.45 var(--f-notes); letter-spacing:.075em; color:#60594e; }
+.service-copy h3 { margin-top:7px; }
+.service-frame--body .service-copy h3 { font-size:clamp(31px,3.35vw,56px); }
+.service-frame--paint .service-copy h3,.service-frame--fleet .service-copy h3 { font-size:clamp(25px,2.4vw,41px); }
+/* Field notes: more room for subjects and captions than a thumbnail rail. */
+.work-still { margin: 0; }
+.work-still img { aspect-ratio:1.55; }
+.work-still figcaption { color:#e1ded5; line-height:1.4; }
+.work-more { font-size:14px; }
+@media (min-width:1001px) {
+  .work-strip { grid-column:1/10; grid-template-columns:1.13fr 1fr 1fr; gap:clamp(12px,1.3vw,24px); }
+  .work-more { grid-column:10/-1; margin-top:21px; }
+}
+/* An ordinary framed image, separate from the address so the example is not
+   mistaken for a photograph of the actual premises. No image-only CTA. */
+.contact { padding:0 0 clamp(32px,3.2vw,58px); }
+.contact-plate {
+  position:relative;
+  width:100%;
+  height:clamp(150px,16vw,280px);
+  margin:0;
+  overflow:hidden;
+  background:#242521;
+}
+.contact-plate img { width:100%; height:100%; object-fit:cover; object-position:68% 53%; }
+.contact-plate figcaption {
+  position:absolute; bottom:10px; right:max(var(--gutter),calc((100vw - var(--wrap))/2));
+  width:fit-content; max-width:calc(100% - var(--gutter)*2); padding:4px 8px;
+  background:#191a18e8; color:#faf6ec; font-family:var(--f-notes);
+}
+.contact-grid { padding-top:clamp(32px,4vw,68px); grid-template-columns:minmax(0,1.08fr) minmax(0,.82fr) minmax(0,.85fr); gap:clamp(22px,3.8vw,64px); }
+.contact-grid h2 { font-size:clamp(53px,6.5vw,110px); line-height:.96; margin:clamp(13px,1.35vw,22px) 0 11px; }
+.contact-grid>div:first-child>p:not(.section-label) { color:#d5d3c8; }
+.contact-actions { margin-top:18px; }
+.contact .action-link--primary { color:var(--ink); }
+.contact .contact-details { gap:8px; padding:11px 0 0; border-top:1px solid #676a5e; }
+.contact-details address,.contact-phone { font-size:clamp(23px,2.25vw,39px); }
+.footer-inner { align-items:center; }
+.footer-brand { font-size:clamp(21px,1.9vw,35px); letter-spacing:-.025em; }
+/* Appended verified cases use the same legible spread, with all credits in
+   normal flow. Unverified material always remains hidden by content.js. */
+[data-real-portfolio]:not([hidden]) { grid-column:1/-1; padding-top:clamp(36px,4vw,76px); }
+[data-real-portfolio] article { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px clamp(13px,2.2vw,36px); margin-block:clamp(22px,3.2vw,54px); }
+[data-real-portfolio] article h3,[data-real-portfolio] article p { grid-column:1/-1; }
+[data-real-portfolio] figure img { width:100%;height:auto; }
+[data-real-portfolio] figcaption,[data-real-portfolio] article p { padding-top:5px;color:#cfcec4;font-size:13px; }
+@media (hover:hover) {
+  .action-link span[aria-hidden],.text-link span[aria-hidden] { transition:transform .19s ease; }
+  .action-link:hover span[aria-hidden],.text-link:hover span[aria-hidden] { transform:translateX(2px); }
+  .hero .text-link:hover,.works .text-link:hover,.contact .text-link:hover,.site-footer .text-link:hover,.contact-phone:hover { color:#ffb298; }
+  .compare-presets button:not([aria-pressed=true]):hover { background:#2e322d; border-color:#c4c6b8; }
+}
+@media (max-width:720px) {
+  .hero-title-second { padding-inline-start:clamp(15px,4.5vw,30px); }
+  .hero-content { padding-bottom:65px; }
+  .work-masthead h2 { font-size:clamp(47px,9vw,63px); }
+  .service-masthead h2 { font-size:clamp(38px,7.8vw,54px); }
+  .work-still img { aspect-ratio:1.35; }
+  .service-frame--body .service-copy h3 { font-size:clamp(28px,5.7vw,37px); }
+  .service-frame--paint .service-copy h3,.service-frame--fleet .service-copy h3 { font-size:clamp(23px,4.15vw,29px); }
+  .contact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
+  .contact-grid>div:first-child { grid-column:1/-1; }
+  .contact-grid h2 { font-size:clamp(50px,10.2vw,72px); }
+  .contact-plate { height:clamp(115px,26vw,175px); }
+  .contact-plate img { object-position:71% 53%; }
+}
+@media (max-width:540px) {
+  .hero-content { padding-bottom:70px; }
+  .hero-demo { max-width:49%; }
+  .work-strip { gap:8px; }
+  .work-still img { aspect-ratio:1.04; }
+  .work-still figcaption { font-size:12px; }
+  .service-image figcaption { font-size:10px; }
+  .contact-grid { grid-template-columns:1fr; gap:21px; }
+  .contact-grid>div:first-child { grid-column:auto; }
+  .contact-details .text-link { justify-self:start; }
+  .contact .contact-details { gap:5px; }
+  .contact-actions { margin-top:14px; }
+  .contact-plate figcaption { font-size:10px; bottom:8px; }
+  [data-real-portfolio] article { grid-template-columns:1fr; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .action-link span[aria-hidden],.text-link span[aria-hidden] { transform:none!important; transition:none!important; }
+}
+/* At the smallest phones the two actions wrap. Keep a visible gutter above
+   the now three-line image disclosure rather than crowding the last action. */
+@media (max-width:345px) { .hero-content { padding-bottom:85px; } }
+/* The address and the disclosure are independent captions. On small viewports
+   they form two left-aligned lines instead of sharing the narrow lower rail. */
+@media (max-width:399px) {
+  .hero-content { padding-bottom:84px; }
+  .hero-index { bottom:44px; }
+  .hero-demo {
+    left:var(--gutter); right:auto; bottom:14px;
+    width:max-content; max-width:calc(100% - var(--gutter)*2);
+    font-size:10px;
+  }
+}
+@media (min-width:721px) {
+  .contact-grid h2 { font-size:clamp(38px,5.55vw,89px); }
+  /* The bench is the subject of this extra-wide crop, not the dark wall. */
+  .contact-plate img { object-position:68% 91%; }
+}

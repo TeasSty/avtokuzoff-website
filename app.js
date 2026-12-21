@@ -18,7 +18,10 @@
         ? 'Кадр после ремонта' : 'До: ' + before + '%, после: ' + after + '%');
 
       for (const preset of presets) {
-        preset.setAttribute('aria-pressed', String(Number(preset.dataset.compareSet) === before));
+        const presetValue = Number(preset.dataset.compareSet);
+        const pressed = presetValue === 0 || presetValue === 100
+          ? presetValue === before : before > 0 && before < 100;
+        preset.setAttribute('aria-pressed', String(pressed));
       }
     }
 
@@ -42,24 +45,32 @@
       }
 
       visual.addEventListener('pointerdown', (event) => {
-        if (!event.isPrimary || event.button !== 0 || gesture) return;
-        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: event.pointerType === 'mouse' };
+        if (!event.isPrimary) {
+          if (gesture && event.pointerType === 'touch') gesture.intent = 'scroll';
+          return;
+        }
+        if (event.button !== 0 || gesture) return;
+        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY,
+          intent: event.pointerType === 'mouse' ? 'compare' : 'pending' };
         visual.setPointerCapture(event.pointerId);
-        if (gesture.dragging) seek(event.clientX);
+        if (gesture.intent === 'compare') seek(event.clientX);
       });
 
       visual.addEventListener('pointermove', (event) => {
         if (event.pointerId !== gesture?.id) return;
-        const dx = Math.abs(event.clientX - gesture.x);
-        const dy = Math.abs(event.clientY - gesture.y);
-        if (dx >= 6 && dx > dy) gesture.dragging = true;
-        if (gesture.dragging) seek(event.clientX);
+        if (gesture.intent === 'pending') {
+          const dx = Math.abs(event.clientX - gesture.x);
+          const dy = Math.abs(event.clientY - gesture.y);
+          // Lock the first clear direction: a page scroll must not become a comparison.
+          if (Math.max(dx, dy) >= 6) gesture.intent = dx > dy ? 'compare' : 'scroll';
+        }
+        if (gesture.intent === 'compare') seek(event.clientX);
       });
 
       visual.addEventListener('pointerup', (event) => {
         if (event.pointerId !== gesture?.id) return;
-        const isTap = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 6;
-        if (gesture.dragging || isTap) seek(event.clientX);
+        const isTap = gesture.intent === 'pending' && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 6;
+        if (gesture.intent === 'compare' || isTap) seek(event.clientX);
         gesture = null;
       });
 
