@@ -14,35 +14,35 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Import initial source archive (first run only)
+      - name: Import the reviewed redesign archive, once
         shell: bash
         run: |
           set -eu
-          if [[ -f avtokuzoff-import.zip ]]; then
-            python3 - <<'PY'
-          from pathlib import Path, PurePosixPath
+          if [[ -f avtokuzoff-redesign.zip ]]; then
+            echo '43d220f95048fca675b289af98e336d7176ced23d5de77ea420ffa69f9c289d1  avtokuzoff-redesign.zip' | sha256sum --check
+            python3 - <<'PYTHON'
+          from pathlib import Path
           import zipfile
           allowed = {'index.html','styles.css','content.js','app.js','README.md','AGENTS.md',
-                     'DESIGN.md','CHANGELOG.md','DESIGN_HISTORY.md','.nojekyll',
-                     'assets/hero.webp','assets/hero-small.webp','assets/share.jpg','assets/favicon.svg',
-                     'assets/fonts/golos.woff2','assets/fonts/roboto-condensed.woff2',
-                     'assets/fonts/OFL-Golos.txt','assets/fonts/OFL-RobotoCondensed.txt'}
-          with zipfile.ZipFile('avtokuzoff-import.zip') as archive:
+                     'DESIGN.md','CHANGELOG.md','DESIGN_HISTORY.md',
+                     'assets/v2/atelier.webp','assets/v2/atelier-mobile.webp','assets/v2/damage.webp',
+                     'assets/v2/restored.webp','assets/v2/process.webp','assets/v2/detail.webp','assets/v2/share.jpg'}
+          with zipfile.ZipFile('avtokuzoff-redesign.zip') as archive:
               names = archive.namelist()
               if set(names) != allowed or len(names) != len(allowed):
-                  raise SystemExit('Unexpected initial archive paths')
+                  raise SystemExit('Unexpected redesign archive paths')
               for item in archive.infolist():
                   if item.file_size > 5_000_000 or item.is_dir() or item.flag_bits & 1:
-                      raise SystemExit('Unexpected initial archive entry')
-                  file = Path(*PurePosixPath(item.filename).parts)
+                      raise SystemExit('Unexpected redesign archive entry')
+                  file = Path(item.filename)
                   file.parent.mkdir(parents=True, exist_ok=True)
                   file.write_bytes(archive.read(item))
-          PY
+          PYTHON
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git rm avtokuzoff-import.zip
-            git add index.html styles.css content.js app.js README.md AGENTS.md DESIGN.md CHANGELOG.md DESIGN_HISTORY.md .nojekyll assets
-            git commit -m "Import reviewed Avtokuzoff demo source"
+            git rm avtokuzoff-redesign.zip
+            git add index.html styles.css content.js app.js README.md AGENTS.md DESIGN.md CHANGELOG.md DESIGN_HISTORY.md assets/v2
+            git commit -m "Redesign Avtokuzoff: Kuzov krupnym planom"
             git push origin HEAD:main
           fi
       - name: Validate and stage public assets
@@ -50,6 +50,7 @@ jobs:
           node --check app.js
           node --check content.js
           grep -q 'noindex, nofollow' index.html
+          test -s assets/v2/atelier.webp -a -s assets/v2/damage.webp -a -s assets/v2/restored.webp
           mkdir _site
           cp index.html styles.css app.js content.js .nojekyll _site/
           cp -a assets _site/
