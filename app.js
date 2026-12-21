@@ -1,73 +1,128 @@
-/* Photo estimate: prepare text locally and let visitors send it in VK. */
+/* Local-only enhancements: compare the demo frames and copy the VK message. */
 (() => {
   'use strict';
 
-  const form = document.getElementById('estimate-form');
-  const draft = document.getElementById('estimate-draft');
-  const copy = document.getElementById('estimate-copy');
-  const status = document.getElementById('estimate-status');
+  function enhanceCompare(compare) {
+    const controls = compare.querySelector('[data-compare-controls]');
+    const range = controls?.querySelector('input[type="range"][data-compare-range]');
+    const presets = controls?.querySelectorAll('button[data-compare-set]');
+    if (!range || !presets?.length) return;
 
-  if (!form || !draft || !copy || !status) return;
+    function syncCompare() {
+      const before = range.valueAsNumber;
+      const after = 100 - before;
 
-  let revision = 0;
-  let copyAttempt = 0;
+      compare.style.setProperty('--compare-position', before + '%');
+      compare.dataset.compareState = before === 100 ? 'before' : before === 0 ? 'after' : 'mixed';
+      range.setAttribute('aria-valuetext', before === 100 ? 'Кадр до ремонта' : before === 0
+        ? 'Кадр после ремонта' : 'До: ' + before + '%, после: ' + after + '%');
 
-  function fieldText(name, maxLength) {
-    const field = form.elements.namedItem(name);
-    return String(field?.value ?? '').replace(/\s+/gu, ' ').trim().slice(0, maxLength);
-  }
-
-  function buildDraft() {
-    const vehicle = fieldText('vehicle', 64);
-    const damage = fieldText('damage', 64);
-    const model = fieldText('model', 80);
-    const lines = [
-      'Здравствуйте! Подскажите, пожалуйста, примерную стоимость кузовного ремонта по фото.',
-    ];
-
-    if (vehicle) lines.push('Тип транспорта: ' + vehicle);
-    if (model) lines.push('Марка и модель: ' + model);
-    if (damage) lines.push('Повреждённая деталь: ' + damage);
-
-    const next = lines.join('\n');
-    if (draft.value !== next) {
-      draft.value = next;
-      status.textContent = '';
-      revision += 1;
-    }
-  }
-
-  function showManualCopy() {
-    draft.focus();
-    draft.select();
-    draft.setSelectionRange(0, draft.value.length);
-    status.textContent = 'Автокопирование недоступно. Скопируйте выделенный текст через меню или Ctrl+C (⌘C на Mac).';
-  }
-
-  form.addEventListener('submit', (event) => event.preventDefault());
-  form.addEventListener('input', buildDraft);
-  form.addEventListener('change', buildDraft);
-
-  copy.addEventListener('click', async () => {
-    const attempt = ++copyAttempt;
-    const version = revision;
-    const text = draft.value;
-    status.textContent = '';
-
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
-      await navigator.clipboard.writeText(text);
-      if (attempt === copyAttempt && version === revision) {
-        status.textContent = 'Текст скопирован. Вставьте его в сообщение ВКонтакте и прикрепите фото.';
+      for (const preset of presets) {
+        preset.setAttribute('aria-pressed', String(Number(preset.dataset.compareSet) === before));
       }
-    } catch {
-      if (attempt === copyAttempt && version === revision) showManualCopy();
     }
-  });
 
-  buildDraft();
-  for (const fields of form.querySelectorAll('[data-estimate-fields]')) {
-    fields.hidden = false;
+    range.addEventListener('input', syncCompare);
+    range.addEventListener('change', syncCompare);
+    for (const preset of presets) {
+      preset.addEventListener('click', () => {
+        range.value = preset.dataset.compareSet;
+        syncCompare();
+      });
+    }
+    const visual = compare.querySelector('.compare-visual');
+    if (visual && 'PointerEvent' in window) {
+      let gesture = null;
+
+      function seek(clientX) {
+        const { left, width } = visual.getBoundingClientRect();
+        if (width <= 0) return;
+        range.value = Math.max(0, Math.min(100, Math.round((clientX - left) / width * 100)));
+        syncCompare();
+      }
+
+      visual.addEventListener('pointerdown', (event) => {
+        if (!event.isPrimary || event.button !== 0 || gesture) return;
+        gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: event.pointerType === 'mouse' };
+        visual.setPointerCapture(event.pointerId);
+        if (gesture.dragging) seek(event.clientX);
+      });
+
+      visual.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== gesture?.id) return;
+        const dx = Math.abs(event.clientX - gesture.x);
+        const dy = Math.abs(event.clientY - gesture.y);
+        if (dx >= 6 && dx > dy) gesture.dragging = true;
+        if (gesture.dragging) seek(event.clientX);
+      });
+
+      visual.addEventListener('pointerup', (event) => {
+        if (event.pointerId !== gesture?.id) return;
+        const isTap = Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 6;
+        if (gesture.dragging || isTap) seek(event.clientX);
+        gesture = null;
+      });
+
+      function clearGesture(event) {
+        if (event.pointerId === gesture?.id) gesture = null;
+      }
+
+      visual.addEventListener('pointercancel', clearGesture);
+      visual.addEventListener('lostpointercapture', clearGesture);
+      visual.addEventListener('dragstart', (event) => event.preventDefault());
+    }
+
+    syncCompare();
+    compare.setAttribute('data-compare-ready', '');
+    controls.hidden = false;
   }
-  copy.hidden = false;
+
+  function enhanceCopy(copyArea) {
+    const button = copyArea.querySelector('[data-copy-estimate]');
+    const status = copyArea.querySelector('[data-copy-status]');
+    const template = document.querySelector('[data-estimate-template]');
+    if (!button || !status || !template) return;
+
+    let lastAttempt = 0;
+
+    function showManualCopy() {
+      const details = template.closest('details');
+      if (details) details.open = true;
+
+      template.setAttribute('tabindex', '-1');
+      template.focus();
+
+      const selection = window.getSelection();
+      if (selection) {
+        const toCopy = document.createRange();
+        toCopy.selectNodeContents(template);
+        selection.removeAllRanges();
+        selection.addRange(toCopy);
+      }
+
+      status.textContent = selection
+        ? 'Скопируйте выделенный текст через меню или клавишами Ctrl+C (⌘C на Mac).'
+        : 'Нажмите и удерживайте текст примера, чтобы выделить и скопировать его.';
+    }
+
+    button.addEventListener('click', async () => {
+      const attempt = ++lastAttempt;
+      status.textContent = '';
+      const message = template.textContent.replace(/\s+/gu, ' ').trim();
+
+      try {
+        await navigator.clipboard.writeText(message);
+        if (attempt === lastAttempt) {
+          status.textContent = 'Текст скопирован. Вставьте его в VK и прикрепите фото.';
+        }
+      } catch {
+        if (attempt === lastAttempt) showManualCopy();
+      }
+    });
+
+    copyArea.hidden = false;
+  }
+
+  for (const compare of document.querySelectorAll('[data-compare]')) enhanceCompare(compare);
+  for (const copyArea of document.querySelectorAll('[data-estimate-copy]')) enhanceCopy(copyArea);
 })();
