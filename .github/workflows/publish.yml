@@ -14,35 +14,35 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Import the reviewed redesign archive, once
+      - name: Import the reviewed polish archive, once
         shell: bash
         run: |
           set -eu
-          if [[ -f avtokuzoff-redesign.zip ]]; then
-            echo '43d220f95048fca675b289af98e336d7176ced23d5de77ea420ffa69f9c289d1  avtokuzoff-redesign.zip' | sha256sum --check
+          if [[ -f avtokuzoff-polish.zip ]]; then
+            echo '856a6992e1b75fb592bfb593810dcd347719086c31deb9e6b7e37446ba75869a  avtokuzoff-polish.zip' | sha256sum --check
             python3 - <<'PYTHON'
           from pathlib import Path
           import zipfile
           allowed = {'index.html','styles.css','content.js','app.js','README.md','AGENTS.md',
                      'DESIGN.md','CHANGELOG.md','DESIGN_HISTORY.md',
-                     'assets/v2/atelier.webp','assets/v2/atelier-mobile.webp','assets/v2/damage.webp',
-                     'assets/v2/restored.webp','assets/v2/process.webp','assets/v2/detail.webp','assets/v2/share.jpg'}
-          with zipfile.ZipFile('avtokuzoff-redesign.zip') as archive:
+                     'assets/v3/body.webp','assets/v3/paint.webp','assets/v3/fleet.webp','assets/v3/closing.webp',
+                     'assets/v3/guide-wide.webp','assets/v3/guide-mid.webp','assets/v3/guide-detail.webp'}
+          with zipfile.ZipFile('avtokuzoff-polish.zip') as archive:
               names = archive.namelist()
               if set(names) != allowed or len(names) != len(allowed):
-                  raise SystemExit('Unexpected redesign archive paths')
+                  raise SystemExit('Unexpected polish archive paths')
               for item in archive.infolist():
                   if item.file_size > 5_000_000 or item.is_dir() or item.flag_bits & 1:
-                      raise SystemExit('Unexpected redesign archive entry')
+                      raise SystemExit('Unexpected polish archive entry')
                   file = Path(item.filename)
                   file.parent.mkdir(parents=True, exist_ok=True)
                   file.write_bytes(archive.read(item))
           PYTHON
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git rm avtokuzoff-redesign.zip
-            git add index.html styles.css content.js app.js README.md AGENTS.md DESIGN.md CHANGELOG.md DESIGN_HISTORY.md assets/v2
-            git commit -m "Redesign Avtokuzoff: Kuzov krupnym planom"
+            git rm avtokuzoff-polish.zip
+            git add index.html styles.css content.js app.js README.md AGENTS.md DESIGN.md CHANGELOG.md DESIGN_HISTORY.md assets/v3
+            git commit -m "Polish Avtokuzoff workshop photo essay"
             git push origin HEAD:main
           fi
       - name: Validate and stage public assets
@@ -51,6 +51,7 @@ jobs:
           node --check content.js
           grep -q 'noindex, nofollow' index.html
           test -s assets/v2/atelier.webp -a -s assets/v2/damage.webp -a -s assets/v2/restored.webp
+          test -s assets/v3/closing.webp -a -s assets/v3/guide-detail.webp
           mkdir _site
           cp index.html styles.css app.js content.js .nojekyll _site/
           cp -a assets _site/
